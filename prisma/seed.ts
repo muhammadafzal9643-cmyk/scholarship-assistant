@@ -697,6 +697,20 @@ const universities: Array<{
 ];
 
 async function main() {
+  const bcrypt = await import("bcryptjs");
+  const demoEmail = "demo@scholarpath.app";
+  const existingDemo = await prisma.user.findUnique({ where: { email: demoEmail } });
+  if (!existingDemo) {
+    await prisma.user.create({
+      data: {
+        email: demoEmail,
+        passwordHash: await bcrypt.hash("demo1234", 12),
+        profile: { create: { fullName: "Demo Student", country: "Pakistan" } },
+      },
+    });
+    console.log("Created demo user demo@scholarpath.app / demo1234");
+  }
+
   const existing = await prisma.opportunity.count();
   if (existing > 0) {
     console.log(`Database already seeded (${existing} opportunities). Skipping.`);

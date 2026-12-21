@@ -44,18 +44,21 @@ function buildWhere(filters: SearchFilters) {
   return where;
 }
 
-export async function searchOpportunities(filters: SearchFilters): Promise<{
+export async function searchOpportunities(
+  filters: SearchFilters & { pageSize?: number },
+): Promise<{
   items: OpportunityCard[];
   total: number;
   pages: number;
 }> {
   const where = buildWhere(filters);
+  const pageSize = filters.pageSize ?? PAGE_SIZE;
   const [rows, total] = await Promise.all([
     prisma.opportunity.findMany({
       where,
       orderBy: [{ deadline: "asc" }, { createdAt: "desc" }],
-      skip: (filters.page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+      skip: (filters.page - 1) * pageSize,
+      take: pageSize,
       include: {
         department: {
           include: {
@@ -71,7 +74,7 @@ export async function searchOpportunities(filters: SearchFilters): Promise<{
   return {
     items: rows.map(toCard),
     total,
-    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    pages: Math.max(1, Math.ceil(total / pageSize)),
   };
 }
 
