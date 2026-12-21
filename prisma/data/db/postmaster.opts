@@ -1,0 +1,1 @@
+/home/project/node_modules/@embedded-postgres/linux-x64/native/bin/postgres "-D" "prisma/data/db" "-p" "55432"
