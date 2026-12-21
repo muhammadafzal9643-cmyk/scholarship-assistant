@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  student
+  admin
+}
+
+enum DegreeLevel {
+  mphil
+  ms
+  phd
+  postdoc
+}
+
+enum SourceKind {
+  sample
+  imported
+}
+
+model User {
+  id           String          @id @default(uuid())
+  email        String          @unique
+  passwordHash String          @map("password_hash")
+  role         Role            @default(student)
+  locale       String          @default("en")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  profile      StudentProfile?
+  favorites    Favorite[]
+  imports      ImportLog[]
+
+  @@map("users")
+}
+
+model StudentProfile {
+  id           String       @id @default(uuid())
+  userId       String       @unique @map("user_id")
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName     String       @map("full_name")
+  country      String
+  degreeTarget DegreeLevel? @map("degree_target")
+  field        String?
+
+  @@map("student_profiles")
+}
+
+model University {
+  id          String       @id @default(uuid())
+  externalId  String       @unique @map("external_id")
+  name        String
+  country     String
+  city        String
+  website     String?
+  departments Department[]
+  rankings    Ranking[]
+
+  @@index([country])
+  @@index([name])
+  @@map("universities")
+}
+
+model Ranking {
+  id           String     @id @default(uuid())
+  universityId String     @map("university_id")
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  source       String
+  year         Int
+  worldRank    Int        @map("world_rank")
+
+  @@unique([universityId, source, year])
+  @@map("rankings")
+}
+
+model Department {
+  id            String        @id @default(uuid())
+  externalId    String        @unique @map("external_id")
+  universityId  String        @map("university_id")
+  university    University    @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  name          String
+  field         String
+  professors    Professor[]
+  opportunities Opportunity[]
+
+  @@index([field])
+  @@map("departments")
+}
+
+model Professor {
+  id                String        @id @default(uuid())
+  externalId        String        @unique @map("external_id")
+  departmentId      String        @map("department_id")
+  department        Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  name              String
+  email             String
+  researchInterests String        @map("research_interests")
+  profileUrl        String?       @map("profile_url")
+  sampleContact     Boolean       @default(true) @map("sample_contact")
+  opportunities     Opportunity[]
+
+  @@map("professors")
+}
+
+model Opportunity {
+  id              String      @id @default(uuid())
+  externalId      String      @unique @map("external_id")
+  departmentId    String      @map("department_id")
+  department      Department  @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  professorId     String?     @map("professor_id")
+  professor       Professor?  @relation(fields: [professorId], references: [id], onDelete: SetNull)
+  title           String
+  level           DegreeLevel
+  field           String
+  summary         String
+  eligibility     String
+  requirements    String
+  positions       String
+  fundingSummary  String      @map("funding_summary")
+  stipendAmount   Decimal?    @map("stipend_amount") @db.Decimal(12, 2)
+  stipendCurrency String?     @map("stipend_currency")
+  funded          Boolean     @default(false)
+  deadline        DateTime?   @db.Date
+  lastVerifiedAt  DateTime    @map("last_verified_at")
+  sourceUrl       String      @map("source_url")
+  sourceKind      SourceKind  @default(sample) @map("source_kind")
+  searchDocument  String      @default("") @map("search_document")
+  active          Boolean     @default(true)
+  favorites       Favorite[]
+
+  @@index([level, field])
+  @@index([deadline])
+  @@index([active])
+  @@map("opportunities")
+}
+
+model Favorite {
+  userId        String      @map("user_id")
+  opportunityId String      @map("opportunity_id")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@id([userId, opportunityId])
+  @@map("favorites")
+}
+
+model ImportLog {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  filename         String
+  opportunityCount Int      @map("opportunity_count")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@map("import_logs")
+}
